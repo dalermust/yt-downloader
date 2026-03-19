@@ -11,20 +11,41 @@ app.use(express.json());
 const YTDLP = process.env.YTDLP_PATH || "yt-dlp";
 const FFMPEG_DIR = process.env.FFMPEG_DIR || "";
 const DOWNLOADS_DIR = path.join(__dirname, "downloads");
+const COOKIES_FILE = path.join(__dirname, "cookies.txt");
 
 if (!fs.existsSync(DOWNLOADS_DIR)) {
   fs.mkdirSync(DOWNLOADS_DIR, { recursive: true });
 }
+
+// Base yt-dlp args used for every call
+function baseArgs() {
+  return [
+    ...(FFMPEG_DIR ? ["--ffmpeg-location", FFMPEG_DIR] : []),
+    ...(fs.existsSync(COOKIES_FILE) ? ["--cookies", COOKIES_FILE] : []),
+  ];
+}
+
+// Upload cookies.txt
+app.post("/api/cookies", express.raw({ type: "text/plain", limit: "5mb" }), (req, res) => {
+  fs.writeFileSync(COOKIES_FILE, req.body);
+  res.json({ ok: true });
+});
+
+app.delete("/api/cookies", (req, res) => {
+  if (fs.existsSync(COOKIES_FILE)) fs.unlinkSync(COOKIES_FILE);
+  res.json({ ok: true });
+});
+
+app.get("/api/cookies/status", (req, res) => {
+  res.json({ hasCookies: fs.existsSync(COOKIES_FILE) });
+});
 
 // Get available formats
 app.post("/api/formats", (req, res) => {
   const { url } = req.body;
   if (!url) return res.status(400).json({ error: "URL is required" });
 
-  const args = [
-    ...(FFMPEG_DIR ? ["--ffmpeg-location", FFMPEG_DIR] : []),
-    "-j", url,
-  ];
+  const args = [...baseArgs(), "-j", url];
   const proc = spawn(YTDLP, args);
   let output = "";
   let error = "";
@@ -49,7 +70,6 @@ app.post("/api/formats", (req, res) => {
         }))
         .sort((a, b) => b.height - a.height);
 
-      // Deduplicate by height, keep best per resolution
       const seen = new Set();
       const unique = formats.filter((f) => {
         if (seen.has(f.height)) return false;
@@ -80,7 +100,7 @@ app.post("/api/download", (req, res) => {
 
   const outputTemplate = path.join(DOWNLOADS_DIR, "%(title)s.%(ext)s");
   const args = [
-    ...(FFMPEG_DIR ? ["--ffmpeg-location", FFMPEG_DIR] : []),
+    ...baseArgs(),
     "-f", formatArg,
     "--merge-output-format", "mp4",
     "-o", outputTemplate,
@@ -99,14 +119,11 @@ app.post("/api/download", (req, res) => {
     const lines = data.toString().split("\n");
     for (const line of lines) {
       if (!line.trim()) continue;
-
-      // Extract destination filename
       const destMatch = line.match(/Destination: (.+)/);
       const mergeMatch = line.match(/Merging formats into "(.+)"/);
       if (destMatch) filename = destMatch[1];
       if (mergeMatch) filename = mergeMatch[1];
 
-      // Extract progress
       const progressMatch = line.match(/(\d+\.?\d*)%/);
       if (progressMatch) {
         res.write(`data: ${JSON.stringify({ progress: parseFloat(progressMatch[1]), line: line.trim() })}\n\n`);

@@ -22,6 +22,60 @@ h1 {
   color: #ff4444;
 }
 
+.cookies-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #1a1a1a;
+  border: 1px solid #333;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.cookies-hint {
+  color: #888;
+  flex: 1;
+}
+
+.cookies-ok {
+  color: #6f6;
+  flex: 1;
+}
+
+.cookies-upload {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid #ff4444;
+  background: transparent;
+  color: #ff4444;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.cookies-upload:hover {
+  background: #ff4444;
+  color: #fff;
+}
+
+.cookies-remove {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid #555;
+  background: transparent;
+  color: #888;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.cookies-remove:hover {
+  border-color: #ff4444;
+  color: #ff4444;
+}
+
 .input-row {
   display: flex;
   gap: 10px;

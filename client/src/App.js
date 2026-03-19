@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import "./App.css";
 
 function App() {
@@ -11,6 +11,32 @@ function App() {
   const [statusText, setStatusText] = useState("");
   const [downloadedFile, setDownloadedFile] = useState("");
   const [error, setError] = useState("");
+  const [hasCookies, setHasCookies] = useState(false);
+  const cookiesRef = useRef(null);
+
+  useEffect(() => {
+    fetch("/api/cookies/status")
+      .then((r) => r.json())
+      .then((d) => setHasCookies(d.hasCookies))
+      .catch(() => {});
+  }, []);
+
+  const uploadCookies = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const text = await file.text();
+    await fetch("/api/cookies", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: text,
+    });
+    setHasCookies(true);
+  };
+
+  const removeCookies = async () => {
+    await fetch("/api/cookies", { method: "DELETE" });
+    setHasCookies(false);
+  };
 
   const fetchFormats = async () => {
     if (!url.trim()) return;
@@ -58,10 +84,7 @@ function App() {
 
       const read = () => {
         reader.read().then(({ done, value }) => {
-          if (done) {
-            setDownloading(false);
-            return;
-          }
+          if (done) { setDownloading(false); return; }
           buffer += decoder.decode(value, { stream: true });
           const lines = buffer.split("\n\n");
           buffer = lines.pop();
@@ -108,6 +131,23 @@ function App() {
     <div className="app">
       <h1>YT Downloader</h1>
 
+      <div className="cookies-bar">
+        {hasCookies ? (
+          <>
+            <span className="cookies-ok">Куки загружены</span>
+            <button className="cookies-remove" onClick={removeCookies}>Удалить</button>
+          </>
+        ) : (
+          <>
+            <span className="cookies-hint">Для обхода блокировки YouTube загрузи куки</span>
+            <button className="cookies-upload" onClick={() => cookiesRef.current.click()}>
+              Загрузить cookies.txt
+            </button>
+            <input ref={cookiesRef} type="file" accept=".txt" style={{ display: "none" }} onChange={uploadCookies} />
+          </>
+        )}
+      </div>
+
       <div className="input-row">
         <input
           type="text"
@@ -151,11 +191,7 @@ function App() {
             </div>
           </div>
 
-          <button
-            className="download-btn"
-            onClick={startDownload}
-            disabled={downloading}
-          >
+          <button className="download-btn" onClick={startDownload} disabled={downloading}>
             {downloading ? "Скачивается..." : "Скачать MP4"}
           </button>
 
@@ -171,10 +207,7 @@ function App() {
           )}
 
           {downloadedFile && (
-            <a
-              className="download-link"
-              href={`/api/file/${encodeURIComponent(downloadedFile)}`}
-            >
+            <a className="download-link" href={`/api/file/${encodeURIComponent(downloadedFile)}`}>
               Скачать файл: {downloadedFile}
             </a>
           )}
