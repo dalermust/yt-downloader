@@ -18,6 +18,8 @@ function baseArgs() {
     ...(FFMPEG_DIR ? ["--ffmpeg-location", FFMPEG_DIR] : []),
     ...(fs.existsSync(COOKIES_FILE) ? ["--cookies", COOKIES_FILE] : []),
     "--js-runtimes", "node",
+    "--extractor-args", "youtube:player_client=android_vr,tv_embedded,web",
+    "--no-check-certificate",
   ];
 }
 
