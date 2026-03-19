@@ -33,7 +33,6 @@ function baseArgs() {
   return [
     ...(FFMPEG_DIR ? ["--ffmpeg-location", FFMPEG_DIR] : []),
     ...(fs.existsSync(COOKIES_FILE) ? ["--cookies", COOKIES_FILE] : []),
-    "--js-runtimes", "deno,node",
     "--extractor-args", "youtube:player_client=android_vr,tv_embedded,web",
     "--no-check-certificate",
   ];
@@ -50,6 +49,18 @@ app.delete("/api/cookies", (req, res) => {
 });
 app.get("/api/cookies/status", (req, res) => {
   res.json({ hasCookies: fs.existsSync(COOKIES_FILE) });
+});
+
+// Export cookies as base64 (for saving to env var)
+app.get("/api/cookies/export", (req, res) => {
+  if (!fs.existsSync(COOKIES_FILE)) return res.status(404).send("No cookies");
+  const content = fs.readFileSync(COOKIES_FILE, "utf8");
+  // Validate it's a real cookies file
+  if (!content.includes("Netscape") && !content.includes(".youtube.com")) {
+    return res.status(400).send("Invalid cookies file");
+  }
+  res.setHeader("Content-Type", "text/plain");
+  res.send(Buffer.from(content).toString("base64"));
 });
 
 // ── Formats ──────────────────────────────────────────────────────────────────
