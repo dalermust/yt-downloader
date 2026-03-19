@@ -1,9 +1,13 @@
 FROM node:20-slim
 
-# Install ffmpeg, python3, yt-dlp via pip (uses Node.js as JS runtime automatically)
-RUN apt-get update && apt-get install -y ffmpeg python3 python3-pip && \
+# Install ffmpeg, python3, yt-dlp, curl, unzip for deno install
+RUN apt-get update && apt-get install -y ffmpeg python3 python3-pip curl unzip && \
     pip3 install yt-dlp --break-system-packages && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Install deno (preferred JS runtime for yt-dlp challenge solving)
+RUN curl -fsSL https://deno.land/install.sh | sh
+ENV PATH="/root/.deno/bin:$PATH"
 
 WORKDIR /app
 

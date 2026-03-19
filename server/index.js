@@ -16,6 +16,16 @@ const DOWNLOADS_DIR = path.join(__dirname, "downloads");
 
 if (!fs.existsSync(DOWNLOADS_DIR)) fs.mkdirSync(DOWNLOADS_DIR, { recursive: true });
 
+// Load cookies from environment variable on startup (persists across deploys)
+if (process.env.YT_COOKIES && !fs.existsSync(COOKIES_FILE)) {
+  try {
+    fs.writeFileSync(COOKIES_FILE, Buffer.from(process.env.YT_COOKIES, "base64").toString("utf8"));
+    console.log("Cookies loaded from YT_COOKIES env var");
+  } catch (e) {
+    console.error("Failed to load cookies from env:", e.message);
+  }
+}
+
 // In-memory map: id -> { filePath, filename }
 const fileMap = new Map();
 
@@ -23,6 +33,7 @@ function baseArgs() {
   return [
     ...(FFMPEG_DIR ? ["--ffmpeg-location", FFMPEG_DIR] : []),
     ...(fs.existsSync(COOKIES_FILE) ? ["--cookies", COOKIES_FILE] : []),
+    "--js-runtimes", "deno,node",
     "--extractor-args", "youtube:player_client=android_vr,tv_embedded,web",
     "--no-check-certificate",
   ];
