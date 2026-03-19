@@ -17,7 +17,7 @@ function baseArgs() {
   return [
     ...(FFMPEG_DIR ? ["--ffmpeg-location", FFMPEG_DIR] : []),
     ...(fs.existsSync(COOKIES_FILE) ? ["--cookies", COOKIES_FILE] : []),
-    "--js-runtimes", "nodejs",
+    "--js-runtimes", "node",
   ];
 }
 
