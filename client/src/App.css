@@ -255,19 +255,9 @@ h1 {
   text-overflow: ellipsis;
 }
 
-.download-link {
-  display: block;
+.download-hint {
   text-align: center;
-  padding: 12px;
-  background: #1a3a1a;
-  border: 1px solid #4a4;
-  border-radius: 8px;
-  color: #6f6;
-  text-decoration: none;
-  font-size: 14px;
-  word-break: break-all;
-}
-
-.download-link:hover {
-  background: #2a4a2a;
+  font-size: 13px;
+  color: #666;
+  margin-top: 8px;
 }
