@@ -108,6 +108,7 @@ app.post("/api/download", (req, res) => {
 
   console.log(`[${id}] Downloading: ${url} format: ${format_id}`);
   const proc = spawn(YTDLP, args);
+  let stderrBuf = "";
 
   proc.stdout.on("data", (d) => {
     const line = d.toString().trim();
@@ -117,11 +118,17 @@ app.post("/api/download", (req, res) => {
     else send({ status: line });
   });
 
-  proc.stderr.on("data", (d) => console.error(`[${id}]`, d.toString().trim()));
+  proc.stderr.on("data", (d) => {
+    const txt = d.toString().trim();
+    stderrBuf += txt + "\n";
+    console.error(`[${id}]`, txt);
+  });
 
   proc.on("close", (code) => {
     if (code !== 0 || !fs.existsSync(tmpFile)) {
-      send({ error: "Ошибка скачивания. Попробуйте другое разрешение." });
+      // Extract the most relevant ERROR line from stderr
+      const errLine = stderrBuf.split("\n").find(l => l.includes("ERROR")) || stderrBuf.slice(-200);
+      send({ error: errLine || "Ошибка скачивания. Попробуйте другое разрешение." });
       try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch {}
       return res.end();
     }
